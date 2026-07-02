@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
+[ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -16,9 +17,10 @@ ambient_light_energy = 0.7
 
 [node name="CameraRig" type="Node3D" parent="."]
 position = Vector3(64, 0, 64)
+script = ExtResource("2_cam")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
-position = Vector3(0, 16.383, 11.472)
+position = Vector3(0, 19.66, 13.766)
 rotation_degrees = Vector3(-55, 0, 0)
 current = true
 
