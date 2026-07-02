@@ -1,0 +1,50 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(128, 128)
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.66, 0.79, 0.89, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.7
+
+[node name="GameRoot" type="Node3D"]
+
+[node name="CameraRig" type="Node3D" parent="."]
+position = Vector3(64, 0, 64)
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(0, 16.383, 11.472)
+rotation_degrees = Vector3(-55, 0, 0)
+current = true
+
+[node name="WorldRoot" type="Node3D" parent="."]
+
+[node name="Ground" type="MeshInstance3D" parent="WorldRoot"]
+position = Vector3(64, 0, 64)
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = ExtResource("1_gnd")
+
+[node name="FieldRoot" type="Node3D" parent="WorldRoot"]
+
+[node name="BuildingRoot" type="Node3D" parent="WorldRoot"]
+
+[node name="VehicleRoot" type="Node3D" parent="WorldRoot"]
+
+[node name="FXRoot" type="Node3D" parent="WorldRoot"]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldRoot"]
+position = Vector3(64, 30, 64)
+rotation_degrees = Vector3(-50, -30, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="WorldRoot"]
+environment = SubResource("Environment_main")
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
