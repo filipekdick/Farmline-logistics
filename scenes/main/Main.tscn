@@ -1,10 +1,16 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
+[ext_resource type="Script" path="res://scripts/systems/world_grid.gd" id="3_grid"]
+[ext_resource type="Script" path="res://scripts/ui/debug_panel.gd" id="4_dbg"]
+[ext_resource type="Material" path="res://art/materials/hover_highlight_material.tres" id="5_hov"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_hover"]
+size = Vector2(2, 2)
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -31,6 +37,11 @@ position = Vector3(64, 0, 64)
 mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = ExtResource("1_gnd")
 
+[node name="HoverHighlight" type="MeshInstance3D" parent="WorldRoot"]
+visible = false
+mesh = SubResource("PlaneMesh_hover")
+surface_material_override/0 = ExtResource("5_hov")
+
 [node name="FieldRoot" type="Node3D" parent="WorldRoot"]
 
 [node name="BuildingRoot" type="Node3D" parent="WorldRoot"]
@@ -49,4 +60,18 @@ environment = SubResource("Environment_main")
 
 [node name="Systems" type="Node" parent="."]
 
+[node name="WorldGrid" type="Node" parent="Systems" node_paths=PackedStringArray("hover_highlight")]
+script = ExtResource("3_grid")
+hover_highlight = NodePath("../../WorldRoot/HoverHighlight")
+
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="DebugPanel" type="Label" parent="UI"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 320.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+script = ExtResource("4_dbg")
