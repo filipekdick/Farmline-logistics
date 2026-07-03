@@ -1,10 +1,13 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
 [ext_resource type="Script" path="res://scripts/systems/world_grid.gd" id="3_grid"]
 [ext_resource type="Script" path="res://scripts/ui/debug_panel.gd" id="4_dbg"]
 [ext_resource type="Material" path="res://art/materials/hover_highlight_material.tres" id="5_hov"]
+[ext_resource type="Script" path="res://scripts/systems/road_visual.gd" id="6_road"]
+[ext_resource type="Material" path="res://art/materials/road_dirt_material.tres" id="7_roadmat"]
+[ext_resource type="Script" path="res://scripts/systems/build_controller.gd" id="8_build"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -42,6 +45,11 @@ visible = false
 mesh = SubResource("PlaneMesh_hover")
 surface_material_override/0 = ExtResource("5_hov")
 
+[node name="RoadVisual" type="MultiMeshInstance3D" parent="WorldRoot" node_paths=PackedStringArray("world_grid")]
+script = ExtResource("6_road")
+world_grid = NodePath("../../Systems/WorldGrid")
+road_material = ExtResource("7_roadmat")
+
 [node name="FieldRoot" type="Node3D" parent="WorldRoot"]
 
 [node name="BuildingRoot" type="Node3D" parent="WorldRoot"]
@@ -64,9 +72,13 @@ environment = SubResource("Environment_main")
 script = ExtResource("3_grid")
 hover_highlight = NodePath("../../WorldRoot/HoverHighlight")
 
+[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid")]
+script = ExtResource("8_build")
+world_grid = NodePath("../WorldGrid")
+
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="DebugPanel" type="Label" parent="UI"]
+[node name="DebugPanel" type="Label" parent="UI" node_paths=PackedStringArray("world_grid")]
 offset_left = 12.0
 offset_top = 8.0
 offset_right = 320.0
@@ -75,3 +87,4 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 script = ExtResource("4_dbg")
+world_grid = NodePath("../../Systems/WorldGrid")
