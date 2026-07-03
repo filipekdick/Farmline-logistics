@@ -39,3 +39,12 @@ signal selection_cleared
 ## Debug route between the last two selected buildings (Step 7).
 ## found is false when they are not connected by roads.
 signal debug_path_result(path: Array[Vector2i], found: bool)
+
+## Job lifecycle broadcasts from LogisticsManager (Step 9).
+signal job_created(job: TransportJob)
+signal job_assigned(job: TransportJob)
+signal job_completed(job: TransportJob)
+signal job_blocked(job: TransportJob)
+
+## Emitted whenever a building's storage contents change (Step 9).
+signal storage_changed(building: BuildingData)

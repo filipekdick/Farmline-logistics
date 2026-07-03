@@ -5,6 +5,10 @@ extends Label
 
 @export var world_grid: WorldGrid
 @export var vehicle_manager: VehicleManager
+@export var logistics_manager: LogisticsManager
+
+## How many of the most recent jobs to list.
+const MAX_JOB_LINES := 5
 
 var _hovered_cell: Vector2i = WorldGrid.INVALID_CELL
 var _mode: StringName = &"select"
@@ -40,8 +44,16 @@ func _process(_delta: float) -> void:
 			world_grid.get_road_cells().size(), _building_count, _field_count],
 	]
 	for vehicle in vehicle_manager.get_all():
-		lines.append("Truck #%d: %s @(%d, %d)" % [
-			vehicle.id, vehicle.state, vehicle.current_cell.x, vehicle.current_cell.y])
+		var cargo_text := ""
+		if vehicle.cargo_amount > 0:
+			cargo_text = "  %s x%d" % [vehicle.cargo_id, vehicle.cargo_amount]
+		lines.append("Truck #%d: %s @(%d, %d)%s" % [
+			vehicle.id, vehicle.state, vehicle.current_cell.x, vehicle.current_cell.y,
+			cargo_text])
+	var jobs: Array = logistics_manager.get_jobs()
+	lines.append("Jobs: %d   [J] debug fertilizer job" % jobs.size())
+	for i in range(maxi(jobs.size() - MAX_JOB_LINES, 0), jobs.size()):
+		lines.append("  " + jobs[i].describe())
 	if not _last_message.is_empty():
 		lines.append("Last: %s" % _last_message)
 	text = "\n".join(lines)
