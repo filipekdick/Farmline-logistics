@@ -1,96 +1,102 @@
-# MVP Plan: Simulador de Logistica Agricola
+# MVP Plan: Farm Logistics Simulator
 
-Decisoes de arquitetura e guardrails estao em `CLAUDE.md` na raiz. Este arquivo
-so tem a sequencia de passos. Leia a secao do passo que o prompt da sessao pedir.
+Architecture decisions and guardrails live in `CLAUDE.md` at the repo root.
+This file only holds the step sequence. Read the section for the step the
+session prompt asks for.
 
-## Passo 0: Fundacao do projeto
-Objetivo: projeto Godot 4.x que abre sem erro com a espinha pronta.
-Arquivos: estrutura de pastas completa, `Main.tscn` com arvore
-`GameRoot > {CameraRig, WorldRoot, Systems, UI}`, autoloads vazios `event_bus.gd`
-e `game_db.gd`, materiais placeholder.
-Aceite: roda sem erro, arvore montada, autoloads carregam vazios.
-Teste manual: abrir, rodar, console limpo.
+## Step 0: Project foundation
+Goal: Godot 4.x project that opens without errors with the skeleton in place.
+Files: full folder structure, `Main.tscn` with tree
+`GameRoot > {CameraRig, WorldRoot, Systems, UI}`, empty autoloads
+`event_bus.gd` and `game_db.gd`, placeholder materials.
+Accept: runs without errors, tree assembled, autoloads load empty.
+Manual test: open, run, clean console.
 
-## Passo 1: Camera top-down
-Arquivos: `scripts/systems/camera_rig.gd`.
-Comportamento: pan (WASD e drag), zoom com limites, ortho ou FOV baixo.
-Aceite: pan e zoom suaves, dentro de limites.
-Teste manual: mover e ampliar sem estourar bordas.
+## Step 1: Top-down camera
+Files: `scripts/systems/camera_rig.gd`.
+Behavior: pan (WASD and drag), zoom with limits, ortho or low FOV.
+Accept: smooth pan and zoom, within limits.
+Manual test: move and zoom without escaping the bounds.
 
-## Passo 2: Grade logica e selecao de celula
-Arquivos: `scripts/data/world_cell.gd`, `scripts/systems/world_grid.gd`.
-Comportamento: raycast no chao vira celula, hover destaca, coordenada no debug.
-Aceite: hover destaca a celula certa; coordenada exibida.
-Teste manual: passar o mouse e ler a celula no debug.
+## Step 2: Logical grid and cell picking
+Files: `scripts/data/world_cell.gd`, `scripts/systems/world_grid.gd`.
+Behavior: ground raycast resolves to a cell, hover highlights, coordinate in
+the debug panel.
+Accept: hover highlights the right cell; coordinate displayed.
+Manual test: move the mouse and read the cell in the debug panel.
 
-## Passo 3: Ferramenta de estrada
-Arquivos: `scripts/systems/build_controller.gd`, visual sincronizado da grade logica.
-Comportamento: click-drag marca `is_road`, demolicao limpa, validacao de buildable.
-Aceite: colocar e remover; logico e visual batem.
-Teste manual: desenhar uma malha e apagar parte dela.
+## Step 3: Road tool
+Files: `scripts/systems/build_controller.gd`, visuals synced to the logical grid.
+Behavior: click-drag marks `is_road`, demolish clears it, buildable validation.
+Accept: place and remove; logical and visual match.
+Manual test: draw a mesh of roads and erase part of it.
 
-## Passo 4: Resources e GameDB
-Arquivos: `scripts/resources/{item_def,crop_def,vehicle_def,building_def,road_def}.gd`,
-`.tres` para fertilizante, trigo, small_truck, os 4 predios, dirt road; `game_db.gd`
-carrega tudo e expoe lookup por id.
-Aceite: `GameDB.get_crop(&"wheat")` retorna o Resource.
-Teste manual: rodar e conferir ids carregados no console.
+## Step 4: Resources and GameDB
+Files: `scripts/resources/{item_def,crop_def,vehicle_def,building_def,road_def}.gd`,
+`.tres` for fertilizer, wheat, small_truck, the 4 buildings, dirt road;
+`game_db.gd` loads everything and exposes lookup by id.
+Accept: `GameDB.get_crop(&"wheat")` returns the Resource.
+Manual test: run and check the loaded ids in the console.
 
-## Passo 5: Predios e selecao
-Arquivos: `scripts/systems/building_manager.gd`, `scripts/data/building_data.gd`,
-cenas placeholder dos predios, `SelectionPanel`.
-Comportamento: footprint validado, sem sobreposicao, exige estrada adjacente.
-Aceite: coloca os 4; sobreposicao e isolamento bloqueados; selecao mostra info.
-Teste manual: tentar sobrepor e tentar colocar isolado de estrada.
+## Step 5: Buildings and selection
+Files: `scripts/systems/building_manager.gd`, `scripts/data/building_data.gd`,
+placeholder building scenes, `SelectionPanel`.
+Behavior: footprint validated, no overlap, requires an adjacent road.
+Accept: places all 4; overlap and isolation blocked; selection shows info.
+Manual test: try to overlap and try to place isolated from any road.
 
-## Passo 6: Campos
-Arquivos: `scripts/systems/field_manager.gd`, `scripts/data/field_data.gd`.
-Comportamento: drag de retangulo cria `FieldData` (cells, crop_id, state=empty),
-adjacente a estrada.
-Aceite: drag cria campo; estado visivel na selecao.
-Teste manual: criar campo e ver state "empty".
+## Step 6: Fields
+Files: `scripts/systems/field_manager.gd`, `scripts/data/field_data.gd`.
+Behavior: rectangle drag creates `FieldData` (cells, crop_id, state=empty),
+adjacent to a road.
+Accept: drag creates a field; state visible in the selection panel.
+Manual test: create a field and see state "empty".
 
-## Passo 7: Servico de pathfinding
-Arquivos: `scripts/systems/pathfinding_service.gd` (encapsula `AStarGrid2D`),
-rebuild ao mudar estrada, `find_path(from, to) -> Array[Vector2i]`.
-Aceite: acha caminho entre predios conectados; reporta ausencia quando desconectado.
-Teste manual: clicar dois predios e ver a linha; cortar a estrada e ver o aviso.
+## Step 7: Pathfinding service
+Files: `scripts/systems/pathfinding_service.gd` (wraps `AStarGrid2D`),
+rebuild when roads change, `find_path(from, to) -> Array[Vector2i]`.
+Accept: finds a path between connected buildings; reports absence when
+disconnected.
+Manual test: click two buildings and see the line; cut the road and see the
+warning.
 
-## Passo 8: Veiculo e movimento
-Arquivos: `scenes/vehicles/SmallTruck.tscn`, `scripts/systems/vehicle.gd`,
+## Step 8: Vehicle and movement
+Files: `scenes/vehicles/SmallTruck.tscn`, `scripts/systems/vehicle.gd`,
 `scripts/systems/vehicle_manager.gd`, `scripts/data/vehicle_data.gd`.
-Comportamento: estados Idle/MovingToPickup/Loading/MovingToDropoff/Unloading/
-ReturningToDepot. Spawn no Vehicle Depot. Interpola centro a centro.
-Aceite: caminhao nasce no depot e percorre um path de debug suavemente.
-Teste manual: mandar dirigir um caminho fixo e observar.
+Behavior: states Idle/MovingToPickup/Loading/MovingToDropoff/Unloading/
+ReturningToDepot. Spawns at the Vehicle Depot. Interpolates center to center.
+Accept: truck spawns at the depot and drives a debug path smoothly.
+Manual test: send it along a fixed path and watch.
 
-## Passo 9: Jobs e logistica
-Arquivos: `scripts/data/transport_job.gd`, `scripts/systems/logistics_manager.gd`,
-estoque nos predios, sinais no EventBus (`job_created`, `job_assigned`, `job_completed`).
-Comportamento: fila de pendentes, atribui ao veiculo idle mais proximo, estoques
-atualizam no pickup/dropoff.
-Aceite: job manual de fertilizante roda o ciclo completo e conclui.
-Teste manual: criar job no debug e acompanhar o lifecycle.
+## Step 9: Jobs and logistics
+Files: `scripts/data/transport_job.gd`, `scripts/systems/logistics_manager.gd`,
+storage on buildings, EventBus signals (`job_created`, `job_assigned`,
+`job_completed`).
+Behavior: pending queue, assigns to the nearest idle vehicle, storages update
+on pickup/dropoff.
+Accept: a manual fertilizer job runs the full cycle and completes.
+Manual test: create a job from debug and follow the lifecycle.
 
-## Passo 10: Fechar o loop da fazenda (entregavel do MVP)
-Arquivos: maquina de estados do campo, `scripts/systems/economy_manager.gd`, `TopBar`.
-Comportamento: escolher trigo dispara job de fertilizante; ao completar, Growing;
-timer leva a ReadyToHarvest; dispara job de colheita e depois job de venda;
-EconomyManager credita dinheiro.
-Aceite: com os 4 predios, estradas e um campo, o loop roda autonomo e o dinheiro sobe.
-Teste manual: montar a fazenda minima, selecionar trigo, nao tocar em nada, ver o
-dinheiro subir.
+## Step 10: Close the farm loop (MVP deliverable)
+Files: field state machine, `scripts/systems/economy_manager.gd`, `TopBar`.
+Behavior: choosing wheat fires a fertilizer job; on completion, Growing;
+a timer leads to ReadyToHarvest; fires a harvest job and then a sale job;
+EconomyManager credits money.
+Accept: with the 4 buildings, roads and one field, the loop runs autonomously
+and money goes up.
+Manual test: build the minimal farm, select wheat, touch nothing, watch the
+money climb.
 
-## Passo 11: Passe de legibilidade e satisfacao
-Arquivos: FX, SFX, Notifications.
-Comportamento: cor do campo por estagio, barras de estoque, icone de carga, linha
-de rota, SFX, notificacoes. Upgrade opcional: trocar interpolacao por amostragem
-de `Curve3D` sobre os mesmos centros de celula.
-Aceite: entende-se o loop sem debug; assistir e agradavel.
-Teste manual: QA visual por screenshot.
+## Step 11: Readability and satisfaction pass
+Files: FX, SFX, Notifications.
+Behavior: field color per stage, storage bars, cargo icon, route line, SFX,
+notifications. Optional upgrade: replace interpolation with `Curve3D`
+sampling over the same cell centers.
+Accept: the loop is understandable without debug; watching it is pleasant.
+Manual test: visual QA via screenshot.
 
 ---
 
-## Pos-MVP (nao construir antes do Passo 10 fechar)
-Save/load. Depois: segunda cultura, segundo insumo, segundo veiculo, segunda
-estrada, predio de processamento, logistica avancada.
+## Post-MVP (do not build before Step 10 is done)
+Save/load. Then: second crop, second input, second vehicle, second road,
+processing building, advanced logistics.

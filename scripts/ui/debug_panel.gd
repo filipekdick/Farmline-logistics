@@ -13,7 +13,7 @@ func _process(_delta: float) -> void:
 	var cell_text := "-"
 	if _hovered_cell != WorldGrid.INVALID_CELL:
 		cell_text = "(%d, %d)" % [_hovered_cell.x, _hovered_cell.y]
-	text = "FPS: %d\nCelula: %s" % [Engine.get_frames_per_second(), cell_text]
+	text = "FPS: %d\nCell: %s" % [Engine.get_frames_per_second(), cell_text]
 
 
 func _on_cell_hovered(cell: Vector2i) -> void:
