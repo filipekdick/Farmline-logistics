@@ -21,6 +21,7 @@ func _ready() -> void:
 	EventBus.field_created.connect(func(_f: FieldData) -> void: _field_count += 1)
 	EventBus.field_removed.connect(func(_f: FieldData) -> void: _field_count -= 1)
 	EventBus.build_rejected.connect(func(reason: String) -> void: _last_message = reason)
+	EventBus.debug_path_result.connect(_on_debug_path_result)
 
 
 func _process(_delta: float) -> void:
@@ -49,3 +50,8 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 func _on_build_mode_changed(mode: StringName, building_def_id: StringName) -> void:
 	_mode = mode
 	_mode_building = building_def_id
+
+
+func _on_debug_path_result(path: Array[Vector2i], found: bool) -> void:
+	if found:
+		_last_message = "Debug path: %d cells" % path.size()

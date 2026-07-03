@@ -13,6 +13,7 @@ const MODE_DEMOLISH := &"demolish"
 @export var world_grid: WorldGrid
 @export var building_manager: BuildingManager
 @export var field_manager: FieldManager
+@export var pathfinding_service: PathfindingService
 
 var mode: StringName = MODE_SELECT
 ## Which building the building tool places (a BuildingDef id).
@@ -22,6 +23,8 @@ var _dragging := false
 var _last_drag_cell: Vector2i = WorldGrid.INVALID_CELL
 ## First corner of the field rectangle being dragged.
 var _field_anchor: Vector2i = WorldGrid.INVALID_CELL
+## Previously selected building, for the Step 7 debug route.
+var _prev_building_id: int = -1
 
 
 func _ready() -> void:
@@ -91,13 +94,33 @@ func _finish_field(release_cell: Vector2i) -> void:
 func _select_at(cell: Vector2i) -> void:
 	var building := building_manager.building_at(cell)
 	if building != null:
+		if _prev_building_id >= 0 and _prev_building_id != building.id:
+			_show_debug_route(_prev_building_id, building.id)
+		_prev_building_id = building.id
 		EventBus.entity_selected.emit(&"building", building.id)
 		return
+	_prev_building_id = -1
 	var field := field_manager.field_at(cell)
 	if field != null:
 		EventBus.entity_selected.emit(&"field", field.id)
 		return
 	EventBus.selection_cleared.emit()
+
+
+## Step 7 debug: route between the road access cells of two buildings.
+func _show_debug_route(from_id: int, to_id: int) -> void:
+	var from_building := building_manager.get_building(from_id)
+	var to_building := building_manager.get_building(to_id)
+	if from_building == null or to_building == null:
+		return
+	var from_cell := world_grid.adjacent_road_cell(from_building.cells)
+	var to_cell := world_grid.adjacent_road_cell(to_building.cells)
+	var path: Array[Vector2i] = []
+	if from_cell != WorldGrid.INVALID_CELL and to_cell != WorldGrid.INVALID_CELL:
+		path = pathfinding_service.find_path(from_cell, to_cell)
+	if path.is_empty():
+		EventBus.build_rejected.emit("No road connection between buildings")
+	EventBus.debug_path_result.emit(path, not path.is_empty())
 
 
 func _apply_drag_tool_at(cell: Vector2i) -> void:

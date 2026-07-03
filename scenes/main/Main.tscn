@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://scripts/ui/build_menu.gd" id="10_menu"]
 [ext_resource type="Script" path="res://scripts/ui/selection_panel.gd" id="11_selpanel"]
 [ext_resource type="Script" path="res://scripts/systems/field_manager.gd" id="12_fldmgr"]
+[ext_resource type="Script" path="res://scripts/systems/pathfinding_service.gd" id="13_path"]
+[ext_resource type="Script" path="res://scripts/systems/debug_route_view.gd" id="14_dbgroute"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -62,6 +64,10 @@ road_material = ExtResource("7_roadmat")
 
 [node name="FXRoot" type="Node3D" parent="WorldRoot"]
 
+[node name="DebugRouteLine" type="MeshInstance3D" parent="WorldRoot/FXRoot" node_paths=PackedStringArray("world_grid")]
+script = ExtResource("14_dbgroute")
+world_grid = NodePath("../../../Systems/WorldGrid")
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldRoot"]
 position = Vector3(64, 30, 64)
 rotation_degrees = Vector3(-50, -30, 0)
@@ -86,11 +92,16 @@ script = ExtResource("12_fldmgr")
 world_grid = NodePath("../WorldGrid")
 field_root = NodePath("../../WorldRoot/FieldRoot")
 
-[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager", "field_manager")]
+[node name="PathfindingService" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid")]
+script = ExtResource("13_path")
+world_grid = NodePath("../WorldGrid")
+
+[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager", "field_manager", "pathfinding_service")]
 script = ExtResource("8_build")
 world_grid = NodePath("../WorldGrid")
 building_manager = NodePath("../BuildingManager")
 field_manager = NodePath("../FieldManager")
+pathfinding_service = NodePath("../PathfindingService")
 
 [node name="UI" type="CanvasLayer" parent="."]
 

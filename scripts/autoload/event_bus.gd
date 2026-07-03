@@ -35,3 +35,7 @@ signal entity_selected(kind: StringName, id: int)
 
 ## Emitted when clicking empty ground in select mode (Step 5).
 signal selection_cleared
+
+## Debug route between the last two selected buildings (Step 7).
+## found is false when they are not connected by roads.
+signal debug_path_result(path: Array[Vector2i], found: bool)
