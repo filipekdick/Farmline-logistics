@@ -14,6 +14,7 @@ const MODE_DEMOLISH := &"demolish"
 @export var building_manager: BuildingManager
 @export var field_manager: FieldManager
 @export var pathfinding_service: PathfindingService
+@export var vehicle_manager: VehicleManager
 
 var mode: StringName = MODE_SELECT
 ## Which building the building tool places (a BuildingDef id).
@@ -92,6 +93,11 @@ func _finish_field(release_cell: Vector2i) -> void:
 
 
 func _select_at(cell: Vector2i) -> void:
+	var vehicle := vehicle_manager.vehicle_at(cell)
+	if vehicle != null:
+		_prev_building_id = -1
+		EventBus.entity_selected.emit(&"vehicle", vehicle.id)
+		return
 	var building := building_manager.building_at(cell)
 	if building != null:
 		if _prev_building_id >= 0 and _prev_building_id != building.id:

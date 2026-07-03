@@ -1,0 +1,43 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/vehicle.gd" id="1_vehicle"]
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+albedo_color = Color(0.75, 0.25, 0.2, 1)
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="mesh_body"]
+material = SubResource("mat_body")
+size = Vector3(0.9, 0.45, 1.7)
+
+[sub_resource type="StandardMaterial3D" id="mat_cabin"]
+albedo_color = Color(0.9, 0.9, 0.95, 1)
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="mesh_cabin"]
+material = SubResource("mat_cabin")
+size = Vector3(0.8, 0.4, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="mat_cargo"]
+albedo_color = Color(0.85, 0.7, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="mesh_cargo"]
+material = SubResource("mat_cargo")
+size = Vector3(0.7, 0.35, 0.8)
+
+[node name="SmallTruck" type="Node3D"]
+script = ExtResource("1_vehicle")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.35, 0)
+mesh = SubResource("mesh_body")
+
+[node name="Cabin" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.75, 0.5)
+mesh = SubResource("mesh_cabin")
+
+[node name="CargoBox" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0, 0.72, -0.35)
+mesh = SubResource("mesh_cargo")

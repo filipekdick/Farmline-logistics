@@ -5,6 +5,7 @@ extends PanelContainer
 
 @export var building_manager: BuildingManager
 @export var field_manager: FieldManager
+@export var vehicle_manager: VehicleManager
 
 var _kind: StringName = &""
 var _id: int = -1
@@ -32,6 +33,8 @@ func _process(_delta: float) -> void:
 			_show_building()
 		&"field":
 			_show_field()
+		&"vehicle":
+			_show_vehicle()
 
 
 func _on_selected(kind: StringName, id: int) -> void:
@@ -94,4 +97,22 @@ func _show_field() -> void:
 		lines.append("Growth: %d%%" % roundi(field.growth_progress * 100.0))
 	elif field.state == FieldData.STATE_READY_TO_HARVEST:
 		lines.append("Waiting pickup: %d" % field.pending_output)
+	_label.text = "\n".join(lines)
+
+
+func _show_vehicle() -> void:
+	var vehicle := vehicle_manager.get_vehicle(_id)
+	if vehicle == null:
+		_clear()
+		return
+	var def := vehicle.get_def()
+	var cargo_text := "empty"
+	if vehicle.cargo_amount > 0:
+		cargo_text = "%s x%d" % [vehicle.cargo_id, vehicle.cargo_amount]
+	var lines: Array[String] = [
+		"%s  (#%d)" % [def.display_name, vehicle.id],
+		"State: %s" % vehicle.state,
+		"Cell: (%d, %d)" % [vehicle.current_cell.x, vehicle.current_cell.y],
+		"Cargo: %s (cap %d)" % [cargo_text, def.capacity],
+	]
 	_label.text = "\n".join(lines)

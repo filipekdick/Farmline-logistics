@@ -4,6 +4,7 @@ extends Label
 ## the last rejected build reason.
 
 @export var world_grid: WorldGrid
+@export var vehicle_manager: VehicleManager
 
 var _hovered_cell: Vector2i = WorldGrid.INVALID_CELL
 var _mode: StringName = &"select"
@@ -34,10 +35,13 @@ func _process(_delta: float) -> void:
 	var lines: Array[String] = [
 		"FPS: %d" % Engine.get_frames_per_second(),
 		"Cell: %s" % cell_text,
-		"Tool: %s   [R]oad [F]ield [X] demolish [Esc] select" % mode_text,
+		"Tool: %s   [R]oad [F]ield [X] demolish [Esc] select [T] debug drive" % mode_text,
 		"Roads: %d   Buildings: %d   Fields: %d" % [
 			world_grid.get_road_cells().size(), _building_count, _field_count],
 	]
+	for vehicle in vehicle_manager.get_all():
+		lines.append("Truck #%d: %s @(%d, %d)" % [
+			vehicle.id, vehicle.state, vehicle.current_cell.x, vehicle.current_cell.y])
 	if not _last_message.is_empty():
 		lines.append("Last: %s" % _last_message)
 	text = "\n".join(lines)
