@@ -32,10 +32,23 @@ func _ready() -> void:
 	EventBus.field_removed.connect(
 		func(field: FieldData) -> void:
 			_cancel_jobs_for(TransportJob.ENTITY_FIELD, field.id))
+	EventBus.field_state_changed.connect(_on_field_state_changed)
+	EventBus.building_placed.connect(func(_b: BuildingData) -> void: _reconcile_needs())
 
 
 func get_jobs() -> Array:
 	return _jobs.values()
+
+
+## Create as many jobs as needed to move an amount, chunked to what the
+## MVP truck can carry per trip.
+func request_transport(cargo_id: StringName, amount: int, pickup_kind: StringName,
+		pickup_id: int, dropoff_kind: StringName, dropoff_id: int) -> void:
+	var chunk: int = GameDB.get_vehicle(&"small_truck").capacity
+	while amount > 0:
+		var portion := mini(amount, chunk)
+		create_job(cargo_id, portion, pickup_kind, pickup_id, dropoff_kind, dropoff_id)
+		amount -= portion
 
 
 func create_job(cargo_id: StringName, amount: int, pickup_kind: StringName,
@@ -211,16 +224,139 @@ func _deliver_to_dropoff(job: TransportJob, cargo_id: StringName, amount: int) -
 		if building == null:
 			return
 		if building.consumes(cargo_id):
+			EventBus.item_sold.emit(cargo_id, amount)
 			EventBus.storage_changed.emit(building)
 		else:
 			var accepted := building.add_stored(cargo_id, amount)
 			if accepted < amount:
 				job.note = "%d units lost (storage full)" % (amount - accepted)
 			EventBus.storage_changed.emit(building)
+			# Push stored goods onward when a consumer for them exists
+			# (silo -> market in the MVP chain).
+			_ensure_sale_jobs(building)
 		return
 	var field := field_manager.get_field(job.dropoff_id)
 	if field != null:
 		field.current_input += amount
+
+
+# --- automatic farm loop (Step 10) --------------------------------------
+
+func _on_field_state_changed(field: FieldData) -> void:
+	match field.state:
+		FieldData.STATE_WAITING_FOR_INPUT:
+			_ensure_input_jobs(field)
+		FieldData.STATE_READY_TO_HARVEST:
+			_ensure_harvest_jobs(field)
+
+
+## Re-check every outstanding need. Called when a building appears so
+## fields/storages that were stuck (no depot, no silo, no market yet)
+## get their jobs created.
+func _reconcile_needs() -> void:
+	for field in field_manager.get_all():
+		_on_field_state_changed(field)
+	for building in building_manager.get_all():
+		_ensure_sale_jobs(building)
+
+
+## Idempotent: creates only the input amount not yet delivered or on the
+## way, so repeated calls never duplicate jobs.
+func _ensure_input_jobs(field: FieldData) -> void:
+	var crop := field.get_crop()
+	if crop == null:
+		return
+	var needed := field.required_input - field.current_input \
+			- _amount_in_dropoff_jobs(crop.input_item_id, TransportJob.ENTITY_FIELD, field.id)
+	if needed <= 0:
+		return
+	var source := _find_producer(crop.input_item_id)
+	if source == null:
+		EventBus.build_rejected.emit("No building provides %s" % crop.input_item_id)
+		return
+	request_transport(crop.input_item_id, needed,
+		TransportJob.ENTITY_BUILDING, source.id, TransportJob.ENTITY_FIELD, field.id)
+
+
+func _ensure_harvest_jobs(field: FieldData) -> void:
+	var crop := field.get_crop()
+	if crop == null:
+		return
+	var outstanding := field.pending_output \
+			- _amount_in_pickup_jobs(crop.output_item_id, TransportJob.ENTITY_FIELD, field.id)
+	if outstanding <= 0:
+		return
+	var destination := _find_storage(crop.output_item_id)
+	if destination == null:
+		EventBus.build_rejected.emit("No storage accepts %s" % crop.output_item_id)
+		return
+	request_transport(crop.output_item_id, outstanding,
+		TransportJob.ENTITY_FIELD, field.id, TransportJob.ENTITY_BUILDING, destination.id)
+
+
+## Move a storing building's stock to a consumer (silo -> market).
+func _ensure_sale_jobs(building: BuildingData) -> void:
+	var def := building.get_def()
+	for item_id in building.storage.keys():
+		if def.produces_items.has(item_id):
+			continue  # Producers keep their stock as a source.
+		var consumer := _find_consumer(item_id)
+		if consumer == null:
+			continue
+		var outstanding: int = building.get_stored(item_id) \
+				- _amount_in_pickup_jobs(item_id, TransportJob.ENTITY_BUILDING, building.id)
+		if outstanding > 0:
+			request_transport(item_id, outstanding,
+				TransportJob.ENTITY_BUILDING, building.id,
+				TransportJob.ENTITY_BUILDING, consumer.id)
+
+
+func _find_producer(item_id: StringName) -> BuildingData:
+	for building in building_manager.get_all():
+		if building.get_def().produces_items.has(item_id):
+			return building
+	return null
+
+
+func _find_storage(item_id: StringName) -> BuildingData:
+	for building in building_manager.get_all():
+		var def: BuildingDef = building.get_def()
+		if def.accepts_items.has(item_id) and def.storage_capacity.has(item_id):
+			return building
+	return null
+
+
+func _find_consumer(item_id: StringName) -> BuildingData:
+	for building in building_manager.get_all():
+		if building.consumes(item_id):
+			return building
+	return null
+
+
+func _is_live(job: TransportJob) -> bool:
+	return job.status == TransportJob.STATUS_PENDING \
+			or job.status == TransportJob.STATUS_ACTIVE \
+			or job.status == TransportJob.STATUS_BLOCKED
+
+
+## Total cargo still heading to a dropoff entity in live jobs.
+func _amount_in_dropoff_jobs(cargo_id: StringName, kind: StringName, entity_id: int) -> int:
+	var total := 0
+	for job in _jobs.values():
+		if _is_live(job) and job.cargo_id == cargo_id \
+				and job.dropoff_kind == kind and job.dropoff_id == entity_id:
+			total += job.amount
+	return total
+
+
+## Total cargo still to be picked up from an entity in live jobs.
+func _amount_in_pickup_jobs(cargo_id: StringName, kind: StringName, entity_id: int) -> int:
+	var total := 0
+	for job in _jobs.values():
+		if _is_live(job) and job.cargo_id == cargo_id \
+				and job.pickup_kind == kind and job.pickup_id == entity_id:
+			total += job.amount
+	return total
 
 
 # --- helpers ------------------------------------------------------------

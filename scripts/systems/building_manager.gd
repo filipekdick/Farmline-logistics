@@ -6,6 +6,7 @@ extends Node
 
 @export var world_grid: WorldGrid
 @export var building_root: Node3D
+@export var economy_manager: EconomyManager
 
 var _buildings: Dictionary = {}  # id (int) -> BuildingData
 var _nodes: Dictionary = {}  # id (int) -> Node3D
@@ -49,6 +50,8 @@ func place_building(def_id: StringName, origin: Vector2i) -> bool:
 			return false
 	if not world_grid.any_adjacent_road(cells):
 		EventBus.build_rejected.emit("%s needs an adjacent road" % def.display_name)
+		return false
+	if not economy_manager.try_spend(def.cost, def.display_name):
 		return false
 
 	var data := BuildingData.new()

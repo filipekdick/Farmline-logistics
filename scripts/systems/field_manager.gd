@@ -1,16 +1,69 @@
 class_name FieldManager
 extends Node
-## Owns all FieldData and the field placement rules: a dragged rectangle
-## of free buildable cells with at least one cell adjacent to a road.
+## Owns all FieldData: placement rules (a dragged rectangle of free
+## buildable cells with at least one cell adjacent to a road) and the
+## field lifecycle: empty -> waiting_for_input -> growing ->
+## ready_to_harvest -> back to waiting_for_input while a crop is set.
 
 const MAX_FIELD_CELLS := 64
+const FIELD_CELL_COST := 20
 
 @export var world_grid: WorldGrid
 @export var field_root: Node3D
+@export var economy_manager: EconomyManager
 
 var _fields: Dictionary = {}  # id (int) -> FieldData
 var _nodes: Dictionary = {}  # id (int) -> MeshInstance3D
 var _next_id: int = 1
+
+
+func _process(delta: float) -> void:
+	for field in _fields.values():
+		match field.state:
+			FieldData.STATE_WAITING_FOR_INPUT:
+				if field.required_input > 0 and field.current_input >= field.required_input:
+					field.current_input = field.required_input
+					_set_state(field, FieldData.STATE_GROWING)
+			FieldData.STATE_GROWING:
+				var crop := field.get_crop()
+				if crop != null:
+					field.growth_progress += delta / maxf(crop.growth_time_seconds, 0.01)
+					if field.growth_progress >= 1.0:
+						field.growth_progress = 1.0
+						field.pending_output = crop.output_amount_per_cell * field.cells.size()
+						_set_state(field, FieldData.STATE_READY_TO_HARVEST)
+			FieldData.STATE_READY_TO_HARVEST:
+				# All output picked up: start the next cycle automatically.
+				if field.pending_output <= 0:
+					_start_cycle(field)
+
+
+## Player picked a crop for an empty field; kicks off the farm loop.
+func set_crop(field_id: int, crop_id: StringName) -> void:
+	var field: FieldData = _fields.get(field_id)
+	if field == null or field.state != FieldData.STATE_EMPTY:
+		return
+	if GameDB.get_crop(crop_id) == null:
+		return
+	field.crop_id = crop_id
+	_start_cycle(field)
+
+
+func _start_cycle(field: FieldData) -> void:
+	var crop := field.get_crop()
+	if crop == null:
+		_set_state(field, FieldData.STATE_EMPTY)
+		return
+	field.required_input = crop.input_amount_per_cell * field.cells.size()
+	field.current_input = 0
+	field.growth_progress = 0.0
+	field.pending_output = 0
+	_set_state(field, FieldData.STATE_WAITING_FOR_INPUT)
+
+
+func _set_state(field: FieldData, state: StringName) -> void:
+	field.state = state
+	EventBus.field_state_changed.emit(field)
 
 
 func get_field(id: int) -> FieldData:
@@ -46,6 +99,8 @@ func create_field(rect: Rect2i) -> bool:
 			return false
 	if not world_grid.any_adjacent_road(cells):
 		EventBus.build_rejected.emit("Field needs an adjacent road")
+		return false
+	if not economy_manager.try_spend(FIELD_CELL_COST * cells.size(), "field"):
 		return false
 
 	var field := FieldData.new()

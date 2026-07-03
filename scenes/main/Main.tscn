@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://scripts/systems/debug_route_view.gd" id="14_dbgroute"]
 [ext_resource type="Script" path="res://scripts/systems/vehicle_manager.gd" id="15_vehmgr"]
 [ext_resource type="Script" path="res://scripts/systems/logistics_manager.gd" id="16_logmgr"]
+[ext_resource type="Script" path="res://scripts/systems/economy_manager.gd" id="17_econ"]
+[ext_resource type="Script" path="res://scripts/ui/top_bar.gd" id="18_topbar"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -84,15 +86,20 @@ environment = SubResource("Environment_main")
 script = ExtResource("3_grid")
 hover_highlight = NodePath("../../WorldRoot/HoverHighlight")
 
-[node name="BuildingManager" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_root")]
+[node name="EconomyManager" type="Node" parent="Systems"]
+script = ExtResource("17_econ")
+
+[node name="BuildingManager" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_root", "economy_manager")]
 script = ExtResource("9_bldmgr")
 world_grid = NodePath("../WorldGrid")
 building_root = NodePath("../../WorldRoot/BuildingRoot")
+economy_manager = NodePath("../EconomyManager")
 
-[node name="FieldManager" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "field_root")]
+[node name="FieldManager" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "field_root", "economy_manager")]
 script = ExtResource("12_fldmgr")
 world_grid = NodePath("../WorldGrid")
 field_root = NodePath("../../WorldRoot/FieldRoot")
+economy_manager = NodePath("../EconomyManager")
 
 [node name="PathfindingService" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid")]
 script = ExtResource("13_path")
@@ -111,15 +118,21 @@ building_manager = NodePath("../BuildingManager")
 field_manager = NodePath("../FieldManager")
 vehicle_manager = NodePath("../VehicleManager")
 
-[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager", "field_manager", "pathfinding_service", "vehicle_manager")]
+[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager", "field_manager", "pathfinding_service", "vehicle_manager", "economy_manager")]
 script = ExtResource("8_build")
 world_grid = NodePath("../WorldGrid")
 building_manager = NodePath("../BuildingManager")
 field_manager = NodePath("../FieldManager")
 pathfinding_service = NodePath("../PathfindingService")
 vehicle_manager = NodePath("../VehicleManager")
+economy_manager = NodePath("../EconomyManager")
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="TopBar" type="PanelContainer" parent="UI" node_paths=PackedStringArray("economy_manager", "building_manager")]
+script = ExtResource("18_topbar")
+economy_manager = NodePath("../../Systems/EconomyManager")
+building_manager = NodePath("../../Systems/BuildingManager")
 
 [node name="BuildMenu" type="PanelContainer" parent="UI" node_paths=PackedStringArray("build_controller")]
 script = ExtResource("10_menu")

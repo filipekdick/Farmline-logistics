@@ -15,6 +15,7 @@ const MODE_DEMOLISH := &"demolish"
 @export var field_manager: FieldManager
 @export var pathfinding_service: PathfindingService
 @export var vehicle_manager: VehicleManager
+@export var economy_manager: EconomyManager
 
 var mode: StringName = MODE_SELECT
 ## Which building the building tool places (a BuildingDef id).
@@ -149,6 +150,8 @@ func _apply_drag_tool_at(cell: Vector2i) -> void:
 func _place_road(cell: Vector2i) -> bool:
 	var data := world_grid.get_cell(cell)
 	if data == null or data.is_road or not data.is_buildable:
+		return false
+	if not economy_manager.try_spend(GameDB.get_road(&"dirt").cost, "road"):
 		return false
 	data.is_road = true
 	data.road_id = &"dirt"

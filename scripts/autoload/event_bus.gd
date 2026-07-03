@@ -48,3 +48,10 @@ signal job_blocked(job: TransportJob)
 
 ## Emitted whenever a building's storage contents change (Step 9).
 signal storage_changed(building: BuildingData)
+
+## Emitted by FieldManager on every field lifecycle transition (Step 10).
+signal field_state_changed(field: FieldData)
+
+## Emitted by LogisticsManager when a consumer building receives goods;
+## EconomyManager turns this into money (Step 10).
+signal item_sold(item_id: StringName, amount: int)

@@ -10,13 +10,27 @@ extends PanelContainer
 var _kind: StringName = &""
 var _id: int = -1
 var _label: Label
+## One "Plant <crop>" button per crop in GameDB; shown for empty fields.
+var _plant_buttons: HBoxContainer
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(280, 120)
+	var box := VBoxContainer.new()
+	add_child(box)
 	_label = Label.new()
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	add_child(_label)
+	_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(_label)
+	_plant_buttons = HBoxContainer.new()
+	_plant_buttons.visible = false
+	box.add_child(_plant_buttons)
+	for crop_id in GameDB.crops:
+		var button := Button.new()
+		button.text = "Plant %s" % GameDB.crops[crop_id].display_name
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(_on_plant_pressed.bind(crop_id))
+		_plant_buttons.add_child(button)
 	visible = false
 	EventBus.entity_selected.connect(_on_selected)
 	EventBus.selection_cleared.connect(_clear)
@@ -35,6 +49,10 @@ func _process(_delta: float) -> void:
 			_show_field()
 		&"vehicle":
 			_show_vehicle()
+	_plant_buttons.visible = (
+		_kind == &"field"
+		and field_manager.get_field(_id) != null
+		and field_manager.get_field(_id).state == FieldData.STATE_EMPTY)
 
 
 func _on_selected(kind: StringName, id: int) -> void:
@@ -53,10 +71,16 @@ func _on_field_removed(field: FieldData) -> void:
 		_clear()
 
 
+func _on_plant_pressed(crop_id: StringName) -> void:
+	if _kind == &"field":
+		field_manager.set_crop(_id, crop_id)
+
+
 func _clear() -> void:
 	_kind = &""
 	_id = -1
 	visible = false
+	_plant_buttons.visible = false
 
 
 func _show_building() -> void:
