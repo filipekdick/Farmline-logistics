@@ -2,30 +2,36 @@ class_name BuildController
 extends Node
 ## Player build input. Owns the active tool mode and applies edits to the
 ## authoritative WorldGrid; visuals react through EventBus signals.
-## Step 3 scope: road tool (click-drag) and demolish tool for roads.
+## Tools: select, road (click-drag), building placement, demolish.
 
 const MODE_SELECT := &"select"
 const MODE_ROAD := &"road"
+const MODE_BUILDING := &"building"
 const MODE_DEMOLISH := &"demolish"
 
 @export var world_grid: WorldGrid
+@export var building_manager: BuildingManager
 
 var mode: StringName = MODE_SELECT
+## Which building the building tool places (a BuildingDef id).
+var building_def_id: StringName = &""
 
 var _dragging := false
 var _last_drag_cell: Vector2i = WorldGrid.INVALID_CELL
 
 
 func _ready() -> void:
-	EventBus.build_mode_changed.emit(mode)
+	# Deferred so UI nodes (readied later) catch the initial mode.
+	EventBus.build_mode_changed.emit.call_deferred(mode, building_def_id)
 
 
-func set_mode(new_mode: StringName) -> void:
-	if mode == new_mode:
+func set_mode(new_mode: StringName, def_id: StringName = &"") -> void:
+	if mode == new_mode and building_def_id == def_id:
 		return
 	mode = new_mode
+	building_def_id = def_id
 	_dragging = false
-	EventBus.build_mode_changed.emit(mode)
+	EventBus.build_mode_changed.emit(mode, building_def_id)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -39,30 +45,50 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_mode(MODE_SELECT)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_dragging = true
-			_last_drag_cell = WorldGrid.INVALID_CELL
-			_apply_tool_at(world_grid.screen_to_cell(event.position))
+			_on_press(world_grid.screen_to_cell(event.position))
 		else:
 			_dragging = false
 			_last_drag_cell = WorldGrid.INVALID_CELL
 	elif event is InputEventMouseMotion and _dragging:
-		_apply_tool_at(world_grid.screen_to_cell(event.position))
+		_apply_drag_tool_at(world_grid.screen_to_cell(event.position))
 
 
-func _apply_tool_at(cell: Vector2i) -> void:
+func _on_press(cell: Vector2i) -> void:
+	if cell == WorldGrid.INVALID_CELL:
+		return
+	match mode:
+		MODE_SELECT:
+			_select_at(cell)
+		MODE_BUILDING:
+			building_manager.place_building(building_def_id, cell)
+		MODE_ROAD, MODE_DEMOLISH:
+			_dragging = true
+			_last_drag_cell = WorldGrid.INVALID_CELL
+			_apply_drag_tool_at(cell)
+
+
+func _select_at(cell: Vector2i) -> void:
+	var building := building_manager.building_at(cell)
+	if building != null:
+		EventBus.entity_selected.emit(&"building", building.id)
+		return
+	EventBus.selection_cleared.emit()
+
+
+func _apply_drag_tool_at(cell: Vector2i) -> void:
 	if cell == WorldGrid.INVALID_CELL:
 		return
 	# Fill the gap when the mouse moves faster than one cell per frame.
 	var cells := _segment_cells(_last_drag_cell, cell)
 	_last_drag_cell = cell
-	var changed := false
+	var roads_changed := false
 	for c in cells:
 		match mode:
 			MODE_ROAD:
-				changed = _place_road(c) or changed
+				roads_changed = _place_road(c) or roads_changed
 			MODE_DEMOLISH:
-				changed = _demolish(c) or changed
-	if changed:
+				roads_changed = _demolish(c) or roads_changed
+	if roads_changed:
 		EventBus.roads_changed.emit()
 
 
@@ -76,7 +102,13 @@ func _place_road(cell: Vector2i) -> bool:
 	return true
 
 
+## Returns true only when a road cell was removed (callers then broadcast
+## roads_changed); building removal is broadcast by BuildingManager itself.
 func _demolish(cell: Vector2i) -> bool:
+	var building := building_manager.building_at(cell)
+	if building != null:
+		building_manager.remove_building(building.id)
+		return false
 	var data := world_grid.get_cell(cell)
 	if data == null or not data.is_road:
 		return false

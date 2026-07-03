@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/building_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/SupplyDepot.tscn" id="2_scene"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,6 +9,7 @@ id = &"supply_depot"
 display_name = "Supply Depot"
 footprint = Vector2i(2, 2)
 cost = 500
+scene = ExtResource("2_scene")
 storage_capacity = {
 &"fertilizer": 100
 }

@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+albedo_color = Color(0.85, 0.55, 0.25, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="mesh_body"]
+material = SubResource("mat_body")
+size = Vector3(3.6, 1.2, 3.6)
+
+[sub_resource type="StandardMaterial3D" id="mat_roof"]
+albedo_color = Color(0.9, 0.85, 0.7, 1)
+roughness = 0.9
+
+[sub_resource type="PrismMesh" id="mesh_roof"]
+material = SubResource("mat_roof")
+size = Vector3(3.8, 1.0, 3.8)
+
+[node name="Market" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.6, 0)
+mesh = SubResource("mesh_body")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.7, 0)
+mesh = SubResource("mesh_roof")
+
+[node name="NameLabel" type="Label3D" parent="."]
+position = Vector3(0, 3.0, 0)
+pixel_size = 0.012
+billboard = 1
+text = "Market"
+outline_size = 8

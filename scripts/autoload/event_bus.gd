@@ -11,4 +11,21 @@ signal cell_hovered(cell: Vector2i)
 signal roads_changed
 
 ## Emitted by BuildController when the active build tool changes (Step 3).
-signal build_mode_changed(mode: StringName)
+## building_def_id is only set when mode is &"building" (Step 5).
+signal build_mode_changed(mode: StringName, building_def_id: StringName)
+
+## Emitted by BuildingManager after a building is placed (Step 5).
+signal building_placed(building: BuildingData)
+
+## Emitted by BuildingManager after a building is removed (Step 5).
+signal building_removed(building: BuildingData)
+
+## Emitted when a placement attempt is rejected, with a readable reason (Step 5).
+signal build_rejected(reason: String)
+
+## Selection broadcast (Step 5). kind is &"building"; later steps add
+## &"field" and &"vehicle". id is the entity id within its manager.
+signal entity_selected(kind: StringName, id: int)
+
+## Emitted when clicking empty ground in select mode (Step 5).
+signal selection_cleared

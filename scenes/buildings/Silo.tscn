@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat_body"]
+albedo_color = Color(0.75, 0.76, 0.78, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="mesh_body"]
+material = SubResource("mat_body")
+top_radius = 1.4
+bottom_radius = 1.4
+height = 3.0
+
+[sub_resource type="StandardMaterial3D" id="mat_roof"]
+albedo_color = Color(0.55, 0.56, 0.6, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="mesh_roof"]
+material = SubResource("mat_roof")
+top_radius = 0.1
+bottom_radius = 1.5
+height = 0.9
+
+[node name="Silo" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.5, 0)
+mesh = SubResource("mesh_body")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.45, 0)
+mesh = SubResource("mesh_roof")
+
+[node name="NameLabel" type="Label3D" parent="."]
+position = Vector3(0, 4.4, 0)
+pixel_size = 0.012
+billboard = 1
+text = "Silo"
+outline_size = 8

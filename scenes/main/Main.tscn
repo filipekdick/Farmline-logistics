@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://scripts/systems/road_visual.gd" id="6_road"]
 [ext_resource type="Material" path="res://art/materials/road_dirt_material.tres" id="7_roadmat"]
 [ext_resource type="Script" path="res://scripts/systems/build_controller.gd" id="8_build"]
+[ext_resource type="Script" path="res://scripts/systems/building_manager.gd" id="9_bldmgr"]
+[ext_resource type="Script" path="res://scripts/ui/build_menu.gd" id="10_menu"]
+[ext_resource type="Script" path="res://scripts/ui/selection_panel.gd" id="11_selpanel"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -72,11 +75,25 @@ environment = SubResource("Environment_main")
 script = ExtResource("3_grid")
 hover_highlight = NodePath("../../WorldRoot/HoverHighlight")
 
-[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid")]
+[node name="BuildingManager" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_root")]
+script = ExtResource("9_bldmgr")
+world_grid = NodePath("../WorldGrid")
+building_root = NodePath("../../WorldRoot/BuildingRoot")
+
+[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager")]
 script = ExtResource("8_build")
 world_grid = NodePath("../WorldGrid")
+building_manager = NodePath("../BuildingManager")
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="BuildMenu" type="PanelContainer" parent="UI" node_paths=PackedStringArray("build_controller")]
+script = ExtResource("10_menu")
+build_controller = NodePath("../../Systems/BuildController")
+
+[node name="SelectionPanel" type="PanelContainer" parent="UI" node_paths=PackedStringArray("building_manager")]
+script = ExtResource("11_selpanel")
+building_manager = NodePath("../../Systems/BuildingManager")
 
 [node name="DebugPanel" type="Label" parent="UI" node_paths=PackedStringArray("world_grid")]
 offset_left = 12.0

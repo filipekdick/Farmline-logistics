@@ -1,28 +1,40 @@
 extends Label
 ## Minimal debug readout. Each system appends its state here as the MVP
-## steps land; for now: FPS, hovered cell, active tool and road count.
+## steps land: FPS, hovered cell, active tool, road/building counts and
+## the last rejected build reason.
 
 @export var world_grid: WorldGrid
 
 var _hovered_cell: Vector2i = WorldGrid.INVALID_CELL
 var _mode: StringName = &"select"
+var _mode_building: StringName = &""
+var _building_count: int = 0
+var _last_message: String = ""
 
 
 func _ready() -> void:
 	EventBus.cell_hovered.connect(_on_cell_hovered)
 	EventBus.build_mode_changed.connect(_on_build_mode_changed)
+	EventBus.building_placed.connect(func(_b: BuildingData) -> void: _building_count += 1)
+	EventBus.building_removed.connect(func(_b: BuildingData) -> void: _building_count -= 1)
+	EventBus.build_rejected.connect(func(reason: String) -> void: _last_message = reason)
 
 
 func _process(_delta: float) -> void:
 	var cell_text := "-"
 	if _hovered_cell != WorldGrid.INVALID_CELL:
 		cell_text = "(%d, %d)" % [_hovered_cell.x, _hovered_cell.y]
+	var mode_text := String(_mode)
+	if _mode_building != StringName():
+		mode_text += ":" + String(_mode_building)
 	var lines: Array[String] = [
 		"FPS: %d" % Engine.get_frames_per_second(),
 		"Cell: %s" % cell_text,
-		"Tool: %s   [R]oad [X] demolish [Esc] select" % _mode,
-		"Roads: %d" % world_grid.get_road_cells().size(),
+		"Tool: %s   [R]oad [X] demolish [Esc] select" % mode_text,
+		"Roads: %d   Buildings: %d" % [world_grid.get_road_cells().size(), _building_count],
 	]
+	if not _last_message.is_empty():
+		lines.append("Last: %s" % _last_message)
 	text = "\n".join(lines)
 
 
@@ -30,5 +42,6 @@ func _on_cell_hovered(cell: Vector2i) -> void:
 	_hovered_cell = cell
 
 
-func _on_build_mode_changed(mode: StringName) -> void:
+func _on_build_mode_changed(mode: StringName, building_def_id: StringName) -> void:
 	_mode = mode
+	_mode_building = building_def_id
