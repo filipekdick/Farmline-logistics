@@ -13,6 +13,7 @@ func _ready() -> void:
 	add_child(box)
 	_add_button(box, "select", "Select (Esc)")
 	_add_button(box, "road", "Road (R) $%d" % GameDB.get_road(&"dirt").cost)
+	_add_button(box, "field", "Field (F)")
 	var def_ids := GameDB.buildings.keys()
 	def_ids.sort()
 	for def_id in def_ids:

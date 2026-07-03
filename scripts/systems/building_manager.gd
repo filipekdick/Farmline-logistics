@@ -47,7 +47,7 @@ func place_building(def_id: StringName, origin: Vector2i) -> bool:
 		if not world_grid.get_cell(cell).is_buildable:
 			EventBus.build_rejected.emit("Blocked: cells not free")
 			return false
-	if not _has_adjacent_road(cells):
+	if not world_grid.any_adjacent_road(cells):
 		EventBus.build_rejected.emit("%s needs an adjacent road" % def.display_name)
 		return false
 
@@ -108,12 +108,3 @@ func _footprint_cells(origin: Vector2i, footprint: Vector2i) -> Array[Vector2i]:
 			if world_grid.is_in_bounds(cell):
 				cells.append(cell)
 	return cells
-
-
-func _has_adjacent_road(cells: Array[Vector2i]) -> bool:
-	for cell in cells:
-		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var neighbor := world_grid.get_cell(cell + offset)
-			if neighbor != null and neighbor.is_road:
-				return true
-	return false

@@ -6,11 +6,13 @@ extends Node
 
 const MODE_SELECT := &"select"
 const MODE_ROAD := &"road"
+const MODE_FIELD := &"field"
 const MODE_BUILDING := &"building"
 const MODE_DEMOLISH := &"demolish"
 
 @export var world_grid: WorldGrid
 @export var building_manager: BuildingManager
+@export var field_manager: FieldManager
 
 var mode: StringName = MODE_SELECT
 ## Which building the building tool places (a BuildingDef id).
@@ -18,6 +20,8 @@ var building_def_id: StringName = &""
 
 var _dragging := false
 var _last_drag_cell: Vector2i = WorldGrid.INVALID_CELL
+## First corner of the field rectangle being dragged.
+var _field_anchor: Vector2i = WorldGrid.INVALID_CELL
 
 
 func _ready() -> void:
@@ -31,6 +35,7 @@ func set_mode(new_mode: StringName, def_id: StringName = &"") -> void:
 	mode = new_mode
 	building_def_id = def_id
 	_dragging = false
+	_field_anchor = WorldGrid.INVALID_CELL
 	EventBus.build_mode_changed.emit(mode, building_def_id)
 
 
@@ -39,6 +44,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_R:
 				set_mode(MODE_ROAD)
+			KEY_F:
+				set_mode(MODE_FIELD)
 			KEY_X:
 				set_mode(MODE_DEMOLISH)
 			KEY_ESCAPE:
@@ -47,6 +54,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			_on_press(world_grid.screen_to_cell(event.position))
 		else:
+			if mode == MODE_FIELD:
+				_finish_field(world_grid.screen_to_cell(event.position))
 			_dragging = false
 			_last_drag_cell = WorldGrid.INVALID_CELL
 	elif event is InputEventMouseMotion and _dragging:
@@ -61,16 +70,32 @@ func _on_press(cell: Vector2i) -> void:
 			_select_at(cell)
 		MODE_BUILDING:
 			building_manager.place_building(building_def_id, cell)
+		MODE_FIELD:
+			_field_anchor = cell
 		MODE_ROAD, MODE_DEMOLISH:
 			_dragging = true
 			_last_drag_cell = WorldGrid.INVALID_CELL
 			_apply_drag_tool_at(cell)
 
 
+func _finish_field(release_cell: Vector2i) -> void:
+	if _field_anchor == WorldGrid.INVALID_CELL:
+		return
+	var end := release_cell if release_cell != WorldGrid.INVALID_CELL else _field_anchor
+	var top_left := Vector2i(mini(_field_anchor.x, end.x), mini(_field_anchor.y, end.y))
+	var bottom_right := Vector2i(maxi(_field_anchor.x, end.x), maxi(_field_anchor.y, end.y))
+	_field_anchor = WorldGrid.INVALID_CELL
+	field_manager.create_field(Rect2i(top_left, bottom_right - top_left + Vector2i.ONE))
+
+
 func _select_at(cell: Vector2i) -> void:
 	var building := building_manager.building_at(cell)
 	if building != null:
 		EventBus.entity_selected.emit(&"building", building.id)
+		return
+	var field := field_manager.field_at(cell)
+	if field != null:
+		EventBus.entity_selected.emit(&"field", field.id)
 		return
 	EventBus.selection_cleared.emit()
 
@@ -103,11 +128,15 @@ func _place_road(cell: Vector2i) -> bool:
 
 
 ## Returns true only when a road cell was removed (callers then broadcast
-## roads_changed); building removal is broadcast by BuildingManager itself.
+## roads_changed); building/field removal is broadcast by their managers.
 func _demolish(cell: Vector2i) -> bool:
 	var building := building_manager.building_at(cell)
 	if building != null:
 		building_manager.remove_building(building.id)
+		return false
+	var field := field_manager.field_at(cell)
+	if field != null:
+		field_manager.remove_field(field.id)
 		return false
 	var data := world_grid.get_cell(cell)
 	if data == null or not data.is_road:

@@ -45,6 +45,17 @@ func world_to_cell(world_pos: Vector3) -> Vector2i:
 	return Vector2i(floori(world_pos.x / cell_size), floori(world_pos.z / cell_size))
 
 
+## True when any of the cells has an orthogonally adjacent road cell.
+## Used by placement rules for buildings and fields.
+func any_adjacent_road(cells: Array[Vector2i]) -> bool:
+	for cell in cells:
+		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var neighbor := get_cell(cell + offset)
+			if neighbor != null and neighbor.is_road:
+				return true
+	return false
+
+
 func get_road_cells() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for i in _cells.size():

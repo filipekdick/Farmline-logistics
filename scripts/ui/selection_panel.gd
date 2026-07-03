@@ -4,6 +4,7 @@ extends PanelContainer
 ## removed or the selection is cleared.
 
 @export var building_manager: BuildingManager
+@export var field_manager: FieldManager
 
 var _kind: StringName = &""
 var _id: int = -1
@@ -19,6 +20,7 @@ func _ready() -> void:
 	EventBus.entity_selected.connect(_on_selected)
 	EventBus.selection_cleared.connect(_clear)
 	EventBus.building_removed.connect(_on_building_removed)
+	EventBus.field_removed.connect(_on_field_removed)
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 
 
@@ -28,6 +30,8 @@ func _process(_delta: float) -> void:
 	match _kind:
 		&"building":
 			_show_building()
+		&"field":
+			_show_field()
 
 
 func _on_selected(kind: StringName, id: int) -> void:
@@ -38,6 +42,11 @@ func _on_selected(kind: StringName, id: int) -> void:
 
 func _on_building_removed(building: BuildingData) -> void:
 	if _kind == &"building" and building.id == _id:
+		_clear()
+
+
+func _on_field_removed(field: FieldData) -> void:
+	if _kind == &"field" and field.id == _id:
 		_clear()
 
 
@@ -64,4 +73,25 @@ func _show_building() -> void:
 	for item_id in def.storage_capacity:
 		lines.append("%s: %d / %d" % [
 			item_id, building.get_stored(item_id), def.storage_capacity[item_id]])
+	_label.text = "\n".join(lines)
+
+
+func _show_field() -> void:
+	var field := field_manager.get_field(_id)
+	if field == null:
+		_clear()
+		return
+	var crop_text := String(field.crop_id) if field.crop_id != StringName() else "none"
+	var lines: Array[String] = [
+		"Field  (#%d)" % field.id,
+		"Size: %dx%d (%d cells)" % [field.rect.size.x, field.rect.size.y, field.cells.size()],
+		"Crop: %s" % crop_text,
+		"State: %s" % field.state,
+	]
+	if field.state == FieldData.STATE_WAITING_FOR_INPUT:
+		lines.append("Input: %d / %d" % [field.current_input, field.required_input])
+	elif field.state == FieldData.STATE_GROWING:
+		lines.append("Growth: %d%%" % roundi(field.growth_progress * 100.0))
+	elif field.state == FieldData.STATE_READY_TO_HARVEST:
+		lines.append("Waiting pickup: %d" % field.pending_output)
 	_label.text = "\n".join(lines)

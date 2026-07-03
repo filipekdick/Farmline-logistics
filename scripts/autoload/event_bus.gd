@@ -23,8 +23,14 @@ signal building_removed(building: BuildingData)
 ## Emitted when a placement attempt is rejected, with a readable reason (Step 5).
 signal build_rejected(reason: String)
 
-## Selection broadcast (Step 5). kind is &"building"; later steps add
-## &"field" and &"vehicle". id is the entity id within its manager.
+## Emitted by FieldManager after a field is created (Step 6).
+signal field_created(field: FieldData)
+
+## Emitted by FieldManager after a field is removed (Step 6).
+signal field_removed(field: FieldData)
+
+## Selection broadcast (Step 5). kind is &"building" or &"field"; a later
+## step adds &"vehicle". id is the entity id within its manager.
 signal entity_selected(kind: StringName, id: int)
 
 ## Emitted when clicking empty ground in select mode (Step 5).

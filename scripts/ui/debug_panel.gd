@@ -9,6 +9,7 @@ var _hovered_cell: Vector2i = WorldGrid.INVALID_CELL
 var _mode: StringName = &"select"
 var _mode_building: StringName = &""
 var _building_count: int = 0
+var _field_count: int = 0
 var _last_message: String = ""
 
 
@@ -17,6 +18,8 @@ func _ready() -> void:
 	EventBus.build_mode_changed.connect(_on_build_mode_changed)
 	EventBus.building_placed.connect(func(_b: BuildingData) -> void: _building_count += 1)
 	EventBus.building_removed.connect(func(_b: BuildingData) -> void: _building_count -= 1)
+	EventBus.field_created.connect(func(_f: FieldData) -> void: _field_count += 1)
+	EventBus.field_removed.connect(func(_f: FieldData) -> void: _field_count -= 1)
 	EventBus.build_rejected.connect(func(reason: String) -> void: _last_message = reason)
 
 
@@ -30,8 +33,9 @@ func _process(_delta: float) -> void:
 	var lines: Array[String] = [
 		"FPS: %d" % Engine.get_frames_per_second(),
 		"Cell: %s" % cell_text,
-		"Tool: %s   [R]oad [X] demolish [Esc] select" % mode_text,
-		"Roads: %d   Buildings: %d" % [world_grid.get_road_cells().size(), _building_count],
+		"Tool: %s   [R]oad [F]ield [X] demolish [Esc] select" % mode_text,
+		"Roads: %d   Buildings: %d   Fields: %d" % [
+			world_grid.get_road_cells().size(), _building_count, _field_count],
 	]
 	if not _last_message.is_empty():
 		lines.append("Last: %s" % _last_message)

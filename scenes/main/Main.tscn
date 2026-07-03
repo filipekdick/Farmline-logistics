@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/systems/building_manager.gd" id="9_bldmgr"]
 [ext_resource type="Script" path="res://scripts/ui/build_menu.gd" id="10_menu"]
 [ext_resource type="Script" path="res://scripts/ui/selection_panel.gd" id="11_selpanel"]
+[ext_resource type="Script" path="res://scripts/systems/field_manager.gd" id="12_fldmgr"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -80,10 +81,16 @@ script = ExtResource("9_bldmgr")
 world_grid = NodePath("../WorldGrid")
 building_root = NodePath("../../WorldRoot/BuildingRoot")
 
-[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager")]
+[node name="FieldManager" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "field_root")]
+script = ExtResource("12_fldmgr")
+world_grid = NodePath("../WorldGrid")
+field_root = NodePath("../../WorldRoot/FieldRoot")
+
+[node name="BuildController" type="Node" parent="Systems" node_paths=PackedStringArray("world_grid", "building_manager", "field_manager")]
 script = ExtResource("8_build")
 world_grid = NodePath("../WorldGrid")
 building_manager = NodePath("../BuildingManager")
+field_manager = NodePath("../FieldManager")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -91,9 +98,10 @@ building_manager = NodePath("../BuildingManager")
 script = ExtResource("10_menu")
 build_controller = NodePath("../../Systems/BuildController")
 
-[node name="SelectionPanel" type="PanelContainer" parent="UI" node_paths=PackedStringArray("building_manager")]
+[node name="SelectionPanel" type="PanelContainer" parent="UI" node_paths=PackedStringArray("building_manager", "field_manager")]
 script = ExtResource("11_selpanel")
 building_manager = NodePath("../../Systems/BuildingManager")
+field_manager = NodePath("../../Systems/FieldManager")
 
 [node name="DebugPanel" type="Label" parent="UI" node_paths=PackedStringArray("world_grid")]
 offset_left = 12.0
