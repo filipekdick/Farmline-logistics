@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"fertilizer"
+display_name = "Fertilizer"
+base_price = 2
+color = Color(0.55, 0.4, 0.65, 1)

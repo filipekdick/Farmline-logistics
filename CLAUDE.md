@@ -1,33 +1,33 @@
-# Farmline Logistics — Arquitetura e Guardrails
+# Farmline Logistics — Architecture and Guardrails
 
-Simulador de logistica agricola top-down 3D em **Godot 4.3** (GDScript).
-A sequencia de passos do MVP esta em `docs/MVP_PLAN.md`. Este arquivo define
-as decisoes de arquitetura que valem para todos os passos.
+Top-down 3D agricultural logistics simulator in **Godot 4.3** (GDScript).
+The MVP step sequence lives in `docs/MVP_PLAN.md`. This file defines the
+architecture decisions that apply to every step.
 
-## Principios
+## Principles
 
-1. **A grade logica e autoritativa.** Todo estado de gameplay vive em objetos
-   de dados (`WorldGrid`, `WorldCell`, `FieldData`, ...), nunca na arvore de
-   cenas. Nodes 3D sao apenas apresentacao e interacao.
-2. **Separacao rigida de camadas:**
-   - Visual Nodes = apresentacao e input
-   - Data Objects (`scripts/data/`) = estado do jogo (RefCounted, sem Node)
-   - Managers (`scripts/systems/`) = regras e coordenacao (Nodes em `Main.tscn`)
-   - Resources (`scripts/resources/` + `.tres` em `data/`) = definicoes de conteudo
-3. **Sinais via EventBus.** Sistemas nao se referenciam diretamente; emitem e
-   escutam sinais no autoload `EventBus`. Sinais sao adicionados quando o passo
-   que os usa e implementado, nunca antes.
-4. **Somente 2 autoloads no MVP:** `EventBus` e `GameDB`. Managers vivem dentro
-   de `Main.tscn` sob `Systems`. Nao promover managers a autoload.
-5. **Conteudo data-driven.** Novo conteudo (cultura, veiculo, predio, estrada,
-   item) entra como Resource `.tres`, nao como codigo novo.
-6. **Debug visivel primeiro.** Toda feature nova expoe estado no DebugPanel
-   (celula, jobs, estados de veiculo/campo) antes de ganhar UI bonita.
-7. **Escopo MVP travado.** 1 cultura (trigo), 1 insumo (fertilizante),
-   1 veiculo (small_truck), 1 estrada (dirt), 4 predios. Nada alem disso antes
-   do Passo 10 fechar.
+1. **The logical grid is authoritative.** All gameplay state lives in data
+   objects (`WorldGrid`, `WorldCell`, `FieldData`, ...), never in the scene
+   tree. 3D nodes are presentation and interaction only.
+2. **Strict layer separation:**
+   - Visual Nodes = presentation and input
+   - Data Objects (`scripts/data/`) = game state (RefCounted, no Node)
+   - Managers (`scripts/systems/`) = rules and coordination (Nodes in `Main.tscn`)
+   - Resources (`scripts/resources/` + `.tres` in `data/`) = content definitions
+3. **Signals via EventBus.** Systems do not reference each other directly for
+   events; they emit and listen to signals on the `EventBus` autoload. Signals
+   are added when the step that uses them is implemented, never earlier.
+4. **Only 2 autoloads in the MVP:** `EventBus` and `GameDB`. Managers live
+   inside `Main.tscn` under `Systems`. Do not promote managers to autoloads.
+5. **Data-driven content.** New content (crop, vehicle, building, road, item)
+   is added as a `.tres` Resource, not as new code.
+6. **Debug visibility first.** Every new feature exposes state in the
+   DebugPanel (cell, jobs, vehicle/field states) before getting pretty UI.
+7. **MVP scope is locked.** 1 crop (wheat), 1 input (fertilizer), 1 vehicle
+   (small_truck), 1 road (dirt), 4 buildings. Nothing beyond that before
+   Step 10 is done.
 
-## Arvore de cena (Main.tscn)
+## Scene tree (Main.tscn)
 
 ```
 GameRoot (Node3D)
@@ -37,23 +37,24 @@ GameRoot (Node3D)
 └── UI (CanvasLayer)   > TopBar, BuildMenu, SelectionPanel, DebugPanel
 ```
 
-## Convencoes
+## Conventions
 
-- Grade: celulas `Vector2i`, origem (0,0) no canto, `cell_size = 2.0` unidades
-  de mundo. Grade padrao 64x64. Conversao mundo<->celula centralizada em
-  `WorldGrid` — nenhum outro script faz essa conta.
-- Ids de conteudo: `StringName` snake_case (`&"wheat"`, `&"small_truck"`).
-- Scripts: snake_case; classes com `class_name` PascalCase; scenes PascalCase.
-- Sem fisica para picking do mouse: usar interseccao matematica com o plano
-  y=0 (`Plane(Vector3.UP, 0)`), mais simples e determinista.
-- Pathfinding sera `AStarGrid2D` encapsulado em `PathfindingService` (Passo 7);
-  veiculos so andam em celulas `is_road`.
-- Nao criar testes automatizados por enquanto; cada passo tem teste manual
-  descrito no plano.
+- Grid: cells are `Vector2i`, origin (0,0) at the corner, `cell_size = 2.0`
+  world units. Default grid is 64x64. World<->cell conversion is centralized
+  in `WorldGrid` — no other script does that math.
+- Content ids: snake_case `StringName` (`&"wheat"`, `&"small_truck"`).
+- Scripts: snake_case; classes with `class_name` in PascalCase; scenes in
+  PascalCase.
+- No physics for mouse picking: use math intersection with the y=0 plane
+  (`Plane(Vector3.UP, 0)`), simpler and deterministic.
+- Pathfinding is `AStarGrid2D` wrapped in `PathfindingService` (Step 7);
+  vehicles only drive on `is_road` cells.
+- No automated tests for now; each step has a manual test described in the
+  plan.
 
-## O que NAO fazer
+## What NOT to do
 
-- Nao usar a arvore visual como fonte de verdade.
-- Nao adicionar seasons, clima, multiplas culturas/veiculos/estradas, save/load
-  ou economia avancada antes do Passo 10.
-- Nao refatorar sistemas fora do escopo do passo atual.
+- Do not use the visual tree as the source of truth.
+- Do not add seasons, weather, multiple crops/vehicles/roads, save/load or
+  advanced economy before Step 10.
+- Do not refactor systems outside the scope of the current step.

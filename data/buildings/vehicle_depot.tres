@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/building_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/buildings/VehicleDepot.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"vehicle_depot"
+display_name = "Vehicle Depot"
+footprint = Vector2i(2, 2)
+cost = 1000
+scene = ExtResource("2_scene")
