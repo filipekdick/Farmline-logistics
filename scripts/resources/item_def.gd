@@ -7,3 +7,5 @@ extends Resource
 @export var icon: Texture2D
 ## Money credited per unit when a consumer building receives it.
 @export var base_price: int = 0
+## Tint used by cargo indicators and storage bars.
+@export var color: Color = Color.WHITE

@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Material" path="res://art/materials/ground_grid_material.tres" id="1_gnd"]
 [ext_resource type="Script" path="res://scripts/systems/camera_rig.gd" id="2_cam"]
@@ -18,6 +18,9 @@
 [ext_resource type="Script" path="res://scripts/systems/logistics_manager.gd" id="16_logmgr"]
 [ext_resource type="Script" path="res://scripts/systems/economy_manager.gd" id="17_econ"]
 [ext_resource type="Script" path="res://scripts/ui/top_bar.gd" id="18_topbar"]
+[ext_resource type="Script" path="res://scripts/systems/vehicle_route_view.gd" id="19_vehroute"]
+[ext_resource type="Script" path="res://scripts/systems/sfx.gd" id="20_sfx"]
+[ext_resource type="Script" path="res://scripts/ui/notifications.gd" id="21_notif"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 size = Vector2(128, 128)
@@ -71,6 +74,12 @@ road_material = ExtResource("7_roadmat")
 [node name="DebugRouteLine" type="MeshInstance3D" parent="WorldRoot/FXRoot" node_paths=PackedStringArray("world_grid")]
 script = ExtResource("14_dbgroute")
 world_grid = NodePath("../../../Systems/WorldGrid")
+
+[node name="VehicleRouteLine" type="MeshInstance3D" parent="WorldRoot/FXRoot" node_paths=PackedStringArray("world_grid", "vehicle_manager")]
+script = ExtResource("19_vehroute")
+world_grid = NodePath("../../../Systems/WorldGrid")
+vehicle_manager = NodePath("../../../Systems/VehicleManager")
+color = Color(0.3, 0.75, 1, 1)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldRoot"]
 position = Vector3(64, 30, 64)
@@ -127,7 +136,13 @@ pathfinding_service = NodePath("../PathfindingService")
 vehicle_manager = NodePath("../VehicleManager")
 economy_manager = NodePath("../EconomyManager")
 
+[node name="Sfx" type="Node" parent="Systems"]
+script = ExtResource("20_sfx")
+
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Notifications" type="VBoxContainer" parent="UI"]
+script = ExtResource("21_notif")
 
 [node name="TopBar" type="PanelContainer" parent="UI" node_paths=PackedStringArray("economy_manager", "building_manager")]
 script = ExtResource("18_topbar")

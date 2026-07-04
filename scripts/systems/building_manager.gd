@@ -4,6 +4,9 @@ extends Node
 ## free buildable cells, no overlap, at least one orthogonally adjacent
 ## road cell. Instantiates the placeholder scene for presentation.
 
+## Height of the floating storage bar above a building's origin.
+const STORAGE_BAR_HEIGHT := 3.9
+
 @export var world_grid: WorldGrid
 @export var building_root: Node3D
 @export var economy_manager: EconomyManager
@@ -74,6 +77,11 @@ func place_building(def_id: StringName, origin: Vector2i) -> bool:
 		node.position = _footprint_center(origin, def.footprint)
 		building_root.add_child(node)
 		_nodes[data.id] = node
+		if not def.storage_capacity.is_empty():
+			var bar := StorageBar.new()
+			node.add_child(bar)
+			bar.position = Vector3(0, STORAGE_BAR_HEIGHT, 0)
+			bar.setup(data)
 
 	EventBus.building_placed.emit(data)
 	return true

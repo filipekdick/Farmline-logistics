@@ -8,6 +8,13 @@ extends Node
 const MAX_FIELD_CELLS := 64
 const FIELD_CELL_COST := 20
 
+## Field surface colors per lifecycle stage; growing blends soil->crop.
+const COLOR_EMPTY := Color(0.45, 0.33, 0.22)
+const COLOR_WAITING := Color(0.35, 0.26, 0.18)
+const COLOR_GROWING_START := Color(0.42, 0.32, 0.18)
+const COLOR_GROWING_END := Color(0.35, 0.62, 0.25)
+const COLOR_READY := Color(0.85, 0.72, 0.3)
+
 @export var world_grid: WorldGrid
 @export var field_root: Node3D
 @export var economy_manager: EconomyManager
@@ -28,6 +35,7 @@ func _process(delta: float) -> void:
 				var crop := field.get_crop()
 				if crop != null:
 					field.growth_progress += delta / maxf(crop.growth_time_seconds, 0.01)
+					_tint(field, COLOR_GROWING_START.lerp(COLOR_GROWING_END, field.growth_progress))
 					if field.growth_progress >= 1.0:
 						field.growth_progress = 1.0
 						field.pending_output = crop.output_amount_per_cell * field.cells.size()
@@ -63,7 +71,25 @@ func _start_cycle(field: FieldData) -> void:
 
 func _set_state(field: FieldData, state: StringName) -> void:
 	field.state = state
+	match state:
+		FieldData.STATE_EMPTY:
+			_tint(field, COLOR_EMPTY)
+		FieldData.STATE_WAITING_FOR_INPUT:
+			_tint(field, COLOR_WAITING)
+		FieldData.STATE_GROWING:
+			_tint(field, COLOR_GROWING_START)
+		FieldData.STATE_READY_TO_HARVEST:
+			_tint(field, COLOR_READY)
 	EventBus.field_state_changed.emit(field)
+
+
+func _tint(field: FieldData, color: Color) -> void:
+	var node: MeshInstance3D = _nodes.get(field.id)
+	if node == null:
+		return
+	var material := (node.mesh as PrimitiveMesh).material as StandardMaterial3D
+	if material != null:
+		material.albedo_color = color
 
 
 func get_field(id: int) -> FieldData:
@@ -137,7 +163,7 @@ func _create_visual(field: FieldData) -> void:
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(field.rect.size.x, field.rect.size.y) * world_grid.cell_size
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.45, 0.33, 0.22)
+	material.albedo_color = COLOR_EMPTY
 	material.roughness = 1.0
 	mesh.material = material
 	var node := MeshInstance3D.new()
