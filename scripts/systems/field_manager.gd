@@ -25,7 +25,8 @@ var _next_id: int = 1
 
 
 func _process(delta: float) -> void:
-	for field in _fields.values():
+	for field_value in _fields.values():
+		var field: FieldData = field_value
 		match field.state:
 			FieldData.STATE_WAITING_FOR_INPUT:
 				if field.required_input > 0 and field.current_input >= field.required_input:

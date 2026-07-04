@@ -5,3 +5,7 @@
 # System/editor junk
 *.tmp
 .DS_Store
+
+# Local assistant/account tracking
+OPENAI_QUOTA.txt
+quota
